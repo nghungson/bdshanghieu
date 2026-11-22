@@ -1,3 +1,4 @@
+import {streetTitle} from './street.js';
 import {readFileSync} from 'node:fs';
 import {load} from 'cheerio';
 import {escapeHTML as esc,imageURL,propertyPath,safeJSON} from './data.js';
@@ -38,7 +39,7 @@ export function renderPage({content,config,product,utility,status=200}){
  if(!config.demo)$('#demo-note').remove();
  const route=product?propertyPath(product):(utility?.path||'/');
  const canonical=config.origin+route;
- const title=product?(product.seo_title||product.title+' | BĐS Hàng Hiệu'):(utility?.title||s.seo_title||'BĐS Hàng Hiệu — Sơn thẩm nhà');
+ const title=product?(product.seo_title||streetTitle(product)+' | BĐS Hàng Hiệu'):(utility?.title||s.seo_title||'BĐS Hàng Hiệu — Sơn thẩm nhà');
  const description=product?(product.seo_description||`${product.title}. ${product.area} m², mặt tiền ${product.frontage} m, ${product.price}. ${product.street}, ${product.city}. Hotline 0916372468.`):(utility?.description||s.seo_description||'BĐS Hàng Hiệu — Sơn thẩm nhà. Hotline 0916372468.');
  $('title').text(title);
  function meta(selector,attrs){let tag=$(selector);if(!tag.length){$('head').append('<meta>');tag=$('head meta').last()}tag.attr(attrs);}
