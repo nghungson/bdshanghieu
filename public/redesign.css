@@ -184,3 +184,34 @@ header,footer{background:#000!important}
 .hh-modal .hh-contact{display:block;margin:16px auto 0;background:none;color:inherit;text-decoration:underline}
 @media(max-width:680px){.hh-layout{display:block;padding:10px}.hh-main{height:34vh}.hh-copy{padding:18px 8px}.hh-caption{margin-top:-18px;padding:14px}.hh-side span{width:30px;height:30px}.hh-caption small{letter-spacing:.8px}}
 @media(prefers-reduced-motion:no-preference){.hh-center img,.hh-main{animation:hh-in .42s ease-out}@keyframes hh-in{from{opacity:.55;transform:scale(1.045)}}}
+
+
+/* Each sector covers 60 degrees. Only transforms move during a turn. */
+#hh-stage .hh-fan{touch-action:pan-y pinch-zoom;isolation:isolate;aspect-ratio:2.65;height:auto;background:#e9ddc9}
+.hh-rotor,.hh-slice{position:absolute;inset:0 0 auto;width:100%;aspect-ratio:2;transform-origin:50% 0}
+.hh-slice{clip-path:polygon(50% 0,79% 100%,21% 100%);background:#fff9ed}
+.hh-slice:before{content:"";position:absolute;inset:0;background:#e2d6be}
+.hh-slice img{position:absolute;left:0;top:-60%;height:170%;width:100%;object-fit:cover;pointer-events:none}
+.hh-slice:after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,79% 100%,78.65% 100%,49.65% 0);background:#fff9ed}
+#hh-stage .hh-fan button{background:transparent}
+#hh-stage .hh-center{clip-path:polygon(25% 0,75% 0,86% 100%,14% 100%)}
+#hh-stage .hh-center strong{font:600 clamp(14px,2vw,26px)/1.45 'Be Vietnam Pro',sans-serif;padding:2% 3% 4%;max-width:46%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#hh-stage .hh-side span{font:500 22px/1 'Be Vietnam Pro',sans-serif;transition:background .2s,color .2s}
+#hh-stage .hh-side:is(:hover,:focus-visible) span{background:#18343d;color:white}
+#hh-stage .hh-center:focus-visible strong{outline:3px solid #bf984a;outline-offset:-4px}
+#hh-stage,.hh-modal,.hh-sync,#hh-stage .hh-action,.hh-modal .hh-action,.hh-caption small,.hh-copy small,.hh-modal button{font-family:'Be Vietnam Pro',Arial,sans-serif}
+.hh-caption h3,.hh-copy h3,#properties .property h3{font-family:'Playfair Display',Georgia,serif;font-weight:500;line-height:1.32;overflow-wrap:anywhere;text-wrap:balance;letter-spacing:normal}
+.hh-copy strong{font:600 24px/1.5 'Be Vietnam Pro',sans-serif}
+.hh-caption p,.hh-copy p{line-height:1.65;text-wrap:balance}
+.hh-sync:not(:empty){display:block;margin-top:12px;color:#754f22}
+.hh-modal .hh-contact[hidden]{display:none}
+@media(max-width:600px){#hh-stage .hh-fan{aspect-ratio:2.08}.hh-caption h3{font-size:21px}.hh-caption p{font-size:13px}#hh-stage .hh-center strong{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+ .hh-modal[open]{animation:hh-open .36s cubic-bezier(.21,.75,.26,1)}
+ .hh-modal[open]::backdrop{animation:hh-veil .24s ease-out}
+ @keyframes hh-open{from{opacity:0;transform:translateY(16px) scale(.965)}}
+ @keyframes hh-veil{from{opacity:0}}
+}
+@media(max-width:480px){#hh-stage .hh-action{padding:12px 15px;font-size:13px}}
+.hh-slice img{top:-35%;height:145%}
+.hh-slice:after{clip-path:polygon(50% 0,79% 100%,78.45% 100%,49.45% 0)}
