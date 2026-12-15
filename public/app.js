@@ -62,6 +62,8 @@ function showcase(list, start) {
   stage.id = 'hh-stage';
   $('.collection-controls').before(stage);
  }
+ stage.removeAttribute('aria-busy');
+ delete stage.dataset.active;
  stage.replaceChildren();
  stage.hidden = category === 'all' || !list.length;
  if (stage.hidden) return;
@@ -101,26 +103,46 @@ function showcase(list, start) {
  function draw() {
   const p=list[index], n=list.length;
   const side = delta => {
-   const other=list[(index+delta+n)%n];
-   const src=n===1 ? safeURL(p.images?.[delta<0?1:2]||p.image) : safeURL(other.image);
-   return `<button class="hh-side" aria-label="${delta<0?'Tài sản trước':'Tài sản tiếp theo'}" ${n===1?'disabled':''}><img src="${esc(src)}" alt="">${n>1?`<span>${delta<0?'←':'→'}</span>`:''}</button>`;
+   return `<button class="hh-side" aria-label="${delta<0?'Tài sản trước':'Tài sản tiếp theo'}" ${n===1?'disabled':''}>${n>1?`<span>${delta<0?'←':'→'}</span>`:''}</button>`;
   };
-  stage.innerHTML=`<div class="hh-fan">${side(-1)}<button class="hh-center" aria-label="Xem nhanh ${esc(p.title)}"><img src="${photo(p)}" alt=""><strong>${esc(p.price)}</strong></button>${side(1)}</div>
+  stage.dataset.active=p.id;
+  const slices=[-2,-1,0,1,2].map(offset=>{
+   const neighbor=list[(index+offset+2*n)%n];
+   const src=n===1 && offset ? p.images?.[offset<0?1:2]||p.image : neighbor.image;
+   const angle=-60*offset;
+   return `<div class="hh-slice" style="transform:rotate(${angle}deg)"><img data-angle="${angle}" style="transform:rotate(${-angle}deg)" src="${esc(safeURL(src))}" alt="" draggable="false"></div>`;
+  }).join('');
+  stage.innerHTML=`<div class="hh-fan"><div class="hh-rotor">${slices}</div>${side(-1)}<button class="hh-center" aria-label="Xem nhanh ${esc(p.title)}"><strong>${esc(p.price||'Liên hệ')}</strong></button>${side(1)}</div>
    <div class="hh-caption" aria-live="polite"><small>${p.demo?'MINH HỌA · ':''}${esc(p.category)} &nbsp; / &nbsp; ${index+1} — ${n}</small><h3>${esc(p.title)}</h3><p>${info(p)}</p>
-   <button class="hh-action">Xem nhanh ↗</button></div>`;
+   <button class="hh-action">Xem nhanh →</button></div>`;
   stage.querySelectorAll('.hh-center,.hh-action').forEach(b=>b.onclick=()=>preview(p));
-  stage.querySelectorAll('.hh-side').forEach((b,i)=>b.onclick=()=>{
+  const move=(i,focus)=>turnFan(stage,i?1:-1,()=>{
    index=(index+(i?1:-1)+n)%n;
    const nextPage=Math.floor(index/pageSize());
    if(page!==nextPage){page=nextPage;render(index)}
    else draw();
-   stage.querySelectorAll('.hh-side')[i].focus({preventScroll:true});
+   if(focus)stage.querySelectorAll('.hh-side')[i].focus({preventScroll:true});
   });
+  stage.querySelectorAll('.hh-side').forEach((b,i)=>b.onclick=()=>move(i,true));
+  const fan=stage.querySelector('.hh-fan');
+  let startX, startY;
+  fan.onpointerdown=e=>{startX=e.clientX;startY=e.clientY};
+  fan.onpointerup=e=>{
+   const dx=e.clientX-startX;
+   if(n>1 && Math.abs(dx)>42 && Math.abs(dx)>Math.abs(e.clientY-startY)*1.4){
+    fan.addEventListener('click',e=>e.stopImmediatePropagation(),{once:true,capture:true,signal:AbortSignal.timeout(280)});
+    move(dx<0?1:0,false);
+   }
+  };
+  fan.onkeydown=e=>{
+   if(n>1 && ['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?1:0,true)}
+  };
   $$('#properties .property').forEach((card,i)=>{
    card.classList.toggle('hh-current',i+page*pageSize()===index);
    card.onclick=e=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();
+    stage.removeAttribute('aria-busy');
     index=page*pageSize()+i;
     draw();
     preview(list[index]);
@@ -129,3 +151,60 @@ function showcase(list, start) {
  }
  draw();
 }
+
+// Keep the three visible sectors and one incoming sector on a common pivot.
+function turnFan(stage, direction, finish) {
+ const fan=stage.querySelector('.hh-fan');
+ if(stage.hasAttribute("aria-busy"))return;
+ if(!direction || !fan || !fan.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+ stage.setAttribute('aria-busy','true');
+ const rotor=fan.querySelector('.hh-rotor');
+ const ease='cubic-bezier(.22,.7,.18,1)';
+ const spin=rotor.animate([{transform:'rotate(0deg)'},{transform:'rotate('+direction*60+'deg)'}],{duration:680,easing:ease,fill:'forwards'});
+ rotor.querySelectorAll('img').forEach(img=>{
+  img.animate([{transform:'rotate('+(-Number(img.dataset.angle))+'deg)'},{transform:'rotate('+(-Number(img.dataset.angle)-direction*60)+'deg)'}],{duration:680,easing:ease,fill:'forwards'});
+ });
+ stage.querySelectorAll('.hh-caption,.hh-center strong').forEach(el=>el.animate(
+  [{opacity:1},{opacity:0,translate:'0 9px'}],{duration:230,fill:'forwards'}));
+ spin.finished.catch(()=>{}).then(()=>{
+  if(!fan.isConnected)return;
+  stage.removeAttribute('aria-busy');
+  finish();
+  stage.querySelectorAll('.hh-caption,.hh-center strong').forEach(el=>el.animate(
+   [{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:325,easing:ease}));
+ });
+}
+
+function followCatalog(){
+ const status=document.createElement('small');
+ status.className='hh-sync';
+ $('.collection-controls').before(status);
+ if(bootstrap.demo){status.textContent='Bộ sưu tập minh họa';return}
+ let busy=false, last=Date.now();
+ const signature=rows=>JSON.stringify(rows.map(p=>[p.id,p.category,p.title,p.street,p.city,p.ward,p.nearby_streets,p.area,p.frontage,p.price,p.image,p.images,p.url]));
+ async function refresh(){
+  if(busy || document.hidden || Date.now()-last<60000 || $('dialog[open],#hh-stage[aria-busy]'))return;
+  busy=true;
+  try{
+   const response=await fetch('/api/catalog',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw Error();
+   const {properties}=await response.json();
+   if(!Array.isArray(properties)||properties.some(p=>p.demo || !p.url || !Array.isArray(p.images)))throw Error();
+   if($('dialog[open],#hh-stage[aria-busy]'))return;
+   if(signature(properties)!==signature(items)){
+    const id=$('#hh-stage')?.dataset.active;
+    items=properties;
+    const index=matching().findIndex(p=>p.id===id);
+    if(index>=0)page=Math.floor(index/pageSize());
+    render(index>=0?index:undefined);
+   }
+   status.textContent='';
+  }catch{
+   status.textContent='Chưa cập nhật được danh sách. Vui lòng xác nhận lại giá và tình trạng sản phẩm.';
+  }finally{last=Date.now();busy=false}
+ }
+ setInterval(refresh,30000);
+ document.addEventListener('visibilitychange',refresh);
+ window.addEventListener('pageshow',refresh);
+}
+if(!isProduct && $('#properties'))followCatalog();
