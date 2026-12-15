@@ -68,6 +68,9 @@ function showcase(list, start) {
  stage.hidden = category === 'all' || !list.length;
  if (stage.hidden) return;
  let index = start;
+ let frame=0;
+ const photos=list.length===1 ? [...new Set([list[0].image,...(list[0].images||[])].filter(Boolean))] : [];
+ const single=photos.length>1;
  const photo = (p) => esc(safeURL(p.image || p.images?.[0]));
  const info = p => [p.street,p.city,p.area && p.area+' m²',p.frontage && 'MT '+p.frontage+' m'].filter(Boolean).map(esc).join(' · ');
  function preview(p) {
@@ -101,23 +104,25 @@ function showcase(list, start) {
   modal.showModal();
  }
  function draw() {
-  const p=list[index], n=list.length;
+  const n=single?photos.length:list.length;
+  const p=single?{...list[0],image:photos[frame]}:list[index];
   const side = delta => {
-   return `<button class="hh-side" aria-label="${delta<0?'Tài sản trước':'Tài sản tiếp theo'}" ${n===1?'disabled':''}>${n>1?`<span>${delta<0?'←':'→'}</span>`:''}</button>`;
+   return `<button class="hh-side" aria-label="${single?(delta<0?'Ảnh trước':'Ảnh tiếp theo'):(delta<0?'Tài sản trước':'Tài sản tiếp theo')}" ${n===1?'disabled':''}>${n>1?`<span>${delta<0?'←':'→'}</span>`:''}</button>`;
   };
   stage.dataset.active=p.id;
   const slices=[-2,-1,0,1,2].map(offset=>{
    const neighbor=list[(index+offset+2*n)%n];
-   const src=n===1 && offset ? p.images?.[offset<0?1:2]||p.image : neighbor.image;
+   const src=single ? photos[(frame+offset+2*n)%n] : neighbor.image;
    const angle=-60*offset;
    return `<div class="hh-slice" style="transform:rotate(${angle}deg)"><img data-angle="${angle}" style="transform:rotate(${-angle}deg)" src="${esc(safeURL(src))}" alt="" draggable="false"></div>`;
   }).join('');
   stage.innerHTML=`<div class="hh-fan"><div class="hh-rotor">${slices}</div>${side(-1)}<button class="hh-center" aria-label="Xem nhanh ${esc(p.title)}"><strong>${esc(p.price||'Liên hệ')}</strong></button>${side(1)}</div>
-   <div class="hh-caption" aria-live="polite"><small>${p.demo?'MINH HỌA · ':''}${esc(p.category)} &nbsp; / &nbsp; ${index+1} — ${n}</small><h3>${esc(p.title)}</h3><p>${info(p)}</p>
+   <div class="hh-caption" aria-live="polite"><small>${p.demo?'MINH HỌA · ':''}${esc(p.category)} &nbsp; / &nbsp; ${single?'Ảnh '+(frame+1):index+1} — ${n}</small><h3>${esc(p.title)}</h3><p>${info(p)}</p>
    <button class="hh-action">Xem nhanh →</button></div>`;
   stage.querySelectorAll('.hh-center,.hh-action').forEach(b=>b.onclick=()=>preview(p));
   const move=(i,focus)=>turnFan(stage,i?1:-1,()=>{
-   index=(index+(i?1:-1)+n)%n;
+   if(single)frame=(frame+(i?1:-1)+n)%n;
+   else index=(index+(i?1:-1)+n)%n;
    const nextPage=Math.floor(index/pageSize());
    if(page!==nextPage){page=nextPage;render(index)}
    else draw();
@@ -145,7 +150,7 @@ function showcase(list, start) {
     stage.removeAttribute('aria-busy');
     index=page*pageSize()+i;
     draw();
-    preview(list[index]);
+    preview(single?{...list[index],image:photos[frame]}:list[index]);
    };
   });
  }
