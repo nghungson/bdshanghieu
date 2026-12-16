@@ -2,7 +2,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createContentStore,createGateway} from './store.js';
 import {readConfig,leadsReady,leadConfigurationIssues} from './config.js';
-import {escapeHTML as esc,propertyPath} from './data.js';
+import {categories,escapeHTML as esc,propertyPath} from './data.js';
 import {renderPage,errorHTML} from './render.js';
 import {validateLead,verifyTurnstile} from './leads.js';
 const publicDir=fileURLToPath(new URL('../public/',import.meta.url));
@@ -35,7 +35,7 @@ export function createApp(express,{config=readConfig(),gateway=createGateway(con
  app.get('/product.html',async(req,res)=>{try{const d=await store.get(),p=d.properties.find(p=>p.id===req.query.id);if(!p)return res.status(404).send(errorHTML('Không tìm thấy bất động sản'));res.redirect(301,propertyPath(p));}catch{res.status(503).send(errorHTML('Kho hàng đang được cập nhật'));}});
  app.get('/index.html',(_,res)=>res.redirect(301,'/'));
  app.get('/bat-dong-san/:id/:slug',async(req,res)=>{try{const content=await store.get(),product=content.properties.find(p=>p.id===req.params.id);if(!product)return res.status(404).set('X-Robots-Tag','noindex').send(errorHTML('Không tìm thấy bất động sản'));if(req.path!==propertyPath(product))return res.redirect(301,propertyPath(product));res.set('Cache-Control','no-store').send(renderPage({content,config,product}));}catch{res.status(503).send(errorHTML('Kho hàng tạm thời chưa tải được'));}});
- app.get('/',async(_,res)=>{try{const content=await store.get();res.set('Cache-Control','no-store').send(renderPage({content,config}));}catch{res.status(503).send(errorHTML('Kho hàng tạm thời chưa tải được'));}});
+ app.get('/',async(req,res)=>{try{const content=await store.get();const view=req.query.page==='contact'||req.query.inquiry?'contact':categories.includes(req.query.category)?'category':'';res.set('Cache-Control','no-store').send(renderPage({content,config,view}));}catch{res.status(503).send(errorHTML('Kho hàng tạm thời chưa tải được'));}});
  app.get('/chinh-sach-bao-mat',async(_,res)=>{try{const content=await store.get();const text=content.settings.privacy_text||'Thông tin về chính sách xử lý dữ liệu đang được chủ website hoàn thiện. Vui lòng gọi 0916372468 để được giải đáp trước khi cung cấp thông tin cá nhân.';res.set('Cache-Control','no-store').send(renderPage({content,config,utility:{title:'Quyền riêng tư | BĐS Hàng Hiệu',path:'/chinh-sach-bao-mat',html:'<section class="privacy-page"><h1>Quyền riêng tư</h1><p class="property-description">'+esc(text)+'</p><p><a href="tel:0916372468">Liên hệ: 0916372468</a></p></section>'}}));}catch{res.status(503).send(errorHTML('Nội dung tạm thời chưa tải được'));}});
  // Local development only; Vercel serves public/ on its CDN.
  app.use(express.static(publicDir,{index:false,dotfiles:'deny',maxAge:'1h'}));

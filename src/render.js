@@ -9,7 +9,7 @@ const home=readFileSync(new URL('../templates/index.html',import.meta.url),'utf8
 const detail=readFileSync(new URL('../templates/product.html',import.meta.url),'utf8');
 export function cardHTML(p){return `<a class="property" href="${esc(propertyPath(p))}" aria-label="Xem ${esc(p.title)}"><div class="card-photo"><img src="${esc(imageURL(p.image))}" alt="${esc(p.title)}" loading="lazy" draggable="false">${p.demo?'<span class="badge">HỒ SƠ MINH HỌA</span>':p.postedMonth?'<span class="badge" style="text-transform:none;font-size:12px;letter-spacing:.04em">'+esc(p.postedMonth)+'</span>':''}<span class="card-open">→</span></div><div class="card-body"><div class="card-meta"><span>${esc(p.category==='Hotel/Motel'?'Khách sạn/Nhà hàng':p.category)}</span><span>${esc(p.id)}</span></div><h3>${esc(p.title)}</h3><p class="address">${esc(p.street)} · ${esc(p.city)}</p><div class="card-bottom"><span>${esc(p.area)} m² · MT ${esc(p.frontage)} m</span><strong>${esc(p.price)}</strong></div></div></a>`;}
 function absoluteImage(value,origin){return new URL(imageURL(value),origin).href;}
-export function renderPage({content,config,product,utility,status=200}){
+export function renderPage({content,config,product,utility,status=200,view=''}){
  const $=load(product||utility?detail:home);const s=content.settings;
  $('[data-cms]').each((_,el)=>{const key=$(el).attr('data-cms');if(Object.hasOwn(s,key))$(el).text(s[key]);});
  $('[data-cms-image]').each((_,el)=>{const key=$(el).attr('data-cms-image');if(s[key])$(el).attr('src',imageURL(s[key]));if(s[key+'_alt'])$(el).attr('alt',s[key+'_alt']);});
@@ -60,6 +60,19 @@ export function renderPage({content,config,product,utility,status=200}){
  $('script[src="/app.js"]').before('<script id="site-data" type="application/json">'+safeJSON(bootstrap)+'</script>');
  if(product||utility)$('link[rel="preload"][as="image"]').remove();
  if(product)$('head').append(`<link rel="preload" as="image" href="${esc(imageURL(product.images[0]))}">`);
+ $('header nav').prepend('<a href="/">Trang chủ</a>');
+ $('a[href="#contact"],a[href="/#contact"]').attr('href','/?page=contact');
+ $('#contact h2').html('<span>BDS mà bạn đang sở hữu</span><em>thể hiện vị thế xứng tầm của bạn</em>');
+ if(view==='contact'){
+  $('body').addClass('contact-page');
+  $('main > :not(#contact)').remove();
+  $('title').text('Liên hệ | BĐS Hàng Hiệu');
+  $('header nav a[href="/?page=contact"]').attr('aria-current','page');
+ }else if(view==='category'){
+  $('body').addClass('category-page');
+  $('main > :not(#collection),script[src*="challenges.cloudflare.com"]').remove();
+ }
+ if(view)$('link[rel="preload"][as="image"]').remove();
  // Keep all server strings as text, not Sheet-provided HTML.
  return '<!doctype html>'+$.html().replace(/^<!DOCTYPE html>/i,'');
 }
