@@ -293,3 +293,27 @@ header nav a[aria-current]{color:#efca79}
 .category-page #collection{scroll-margin-top:90px}
 .category-page #properties>.property:only-child .card-photo{box-shadow:none}
 #collection .collection-controls:has(#collection-next:disabled):has(#collection-prev:disabled)>div{display:none}
+
+/* Shared masthead and independent views */
+body header,body:has(#collection) header{height:100px;box-sizing:border-box;align-items:center;gap:clamp(12px,2vw,32px)}
+header>a:first-child{display:flex;align-items:center;height:100%;flex-shrink:0}
+body header .logo{display:block;width:clamp(150px,16vw,220px);height:84px;object-fit:contain;object-position:center}
+body header nav{gap:clamp(12px,1.5vw,25px)}
+body header nav a{white-space:nowrap}
+#properties .card-body h3{display:block;overflow:visible;-webkit-line-clamp:unset;font-size:clamp(18px,1.5vw,24px);text-transform:none}
+.category-page .hh-caption h3,.hh-copy h3{font-size:clamp(18px,1.65vw,26px);text-transform:none}
+#contact>div:first-child{container-type:inline-size;min-width:0}
+#contact h2{margin:20px 0;letter-spacing:0;line-height:1.42;color:#261f17}
+#contact h2>span,#contact h2>em{display:block;text-align:justify;text-align-last:justify;white-space:nowrap;line-height:1.45;font-family:'Playfair Display',Georgia,serif;font-weight:500}
+#contact h2>span{font-size:7.1cqw}
+#contact h2>em{font-size:5.8cqw;color:#966909;background:none;-webkit-text-fill-color:currentColor;font-style:italic}
+.contact-page main{min-height:60vh}
+.contact-page main>.contact.wrap{max-width:1440px;margin:auto}
+@media(max-width:960px){
+ body header,body:has(#collection) header{height:80px;justify-content:space-between}
+ body header .logo{width:clamp(118px,37vw,166px);height:66px}
+ body header .menu{display:block}
+ body header nav{display:none;position:absolute;top:100%;left:0;right:0;margin:0;flex-direction:column;background:#080808;padding:18px 6%;font-size:14px}
+ body header nav.open{display:flex}
+}
+@media(max-width:720px){#contact h2{max-width:100%}.hh-copy h3{font-size:17px}}
