@@ -85,6 +85,12 @@ function showcase(list, start) {
  delete stage.dataset.active;
  stage.dispose?.();stage.onkeydown=null;
  stage.replaceChildren();
+ // Empty categories use site artwork only, never listings from another category.
+ const illustrative=moduleView && category!=='all' && !list.length && !$('#search')?.value.trim();
+ if(illustrative){
+   const images=[...new Set($$('.hero-images img').map(img=>img.getAttribute('src')).filter(Boolean))];
+   if(images.length)list=[{id:'',title:'Sản phẩm đang được cập nhật',image:images[0],images}];
+ }
  stage.hidden = !moduleView || category === 'all' || !list.length;
  if (stage.hidden) return;
 
@@ -93,6 +99,7 @@ function showcase(list, start) {
  const photo = (p) => esc(safeURL(p.image || p.images?.[0]));
  const info = p => [p.street,p.city,p.area && p.area+' m²',p.frontage && 'MT '+p.frontage+' m'].filter(Boolean).map(esc).join(' · ');
  function preview(p) {
+   if(illustrative){location.assign('/?page=contact');return;}
   const modal = document.createElement('dialog');
   modal.className = 'hh-modal';
   modal.setAttribute('aria-label','Xem nhanh '+p.title);
@@ -122,7 +129,7 @@ function showcase(list, start) {
 
  const slides=single?photos.map(image=>({...list[0],image})):list;
  const n=slides.length, depth=n===1?0:Math.max(1,Math.min(4,Math.floor((n-1)/2)));
- let position=single?0:Math.min(start,n-1),timer,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let position=single?0:Math.min(start,n-1),timer,paused=false;
  const wrap=i=>(i%n+n)%n;
  const cleanup=new AbortController();
  const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal:cleanup.signal});
@@ -168,7 +175,7 @@ function showcase(list, start) {
  function panel(k){
    const b=document.createElement('button'),p=slides[wrap(position+k)];
    b.className='hh-panel';
-   b.setAttribute('aria-label','Xem '+p.title);
+   b.setAttribute('aria-label',illustrative?'Liên hệ tư vấn':'Xem '+p.title);
    b.innerHTML=`<img draggable="false" decoding="async" src="${photo(p)}" alt="">`;
    b.onclick=()=>preview(p);
    place(b,k);track.append(b);return b;
@@ -177,17 +184,18 @@ function showcase(list, start) {
    clearTimeout(timer);
    if(n<2||paused||document.hidden||cleanup.signal.aborted)return;
    timer=setTimeout(()=>{
-     if(!document.querySelector('dialog[open]')&&!(matchMedia('(hover:hover)').matches&&track.querySelector('button:hover'))&&!track.querySelector(':focus-visible')&&!drag)stepBy(1);
+     if(!document.querySelector('dialog[open]')&&!drag)stepBy(1);
      else schedule();
-   },3600);
+   },3000);
  }
  function describe(){
    const p=slides[position];
    stage.dataset.active=p.id;
-   caption.querySelector('small').textContent=(p.demo?'MINH HỌA · ':'')+[p.postedMonth,p.price].filter(Boolean).join('  ·  ');
+   caption.querySelector('small').textContent=illustrative?'ẢNH MINH HỌA':(p.demo?'MINH HỌA · ':'')+[p.postedMonth,p.price].filter(Boolean).join('  ·  ');
    const title=caption.querySelector('h3');
    title.textContent=title.title=p.title;
    caption.querySelector('p').innerHTML=info(p);
+   if(illustrative)caption.querySelector('button').textContent='Liên hệ tư vấn →';
    caption.querySelector('button').onclick=()=>preview(p);
    if(n>1)stage.querySelector('.hh-counter').innerHTML=(single?'Ảnh ':'')+String(position+1).padStart(2,'0')+'<i></i>'+String(n).padStart(2,'0');
    $$('#properties .property').forEach((card,i)=>card.classList.toggle('hh-current',list[page*pageSize()+i]?.id===p.id));
@@ -232,6 +240,7 @@ function showcase(list, start) {
      e.preventDefault();stepBy(e.key==='ArrowLeft'?-1:1);slots[depth].focus({preventScroll:true});
    };
    listen(document,'visibilitychange',schedule);
+   listen(window,'pageshow',()=>{paused=false;drag=null;label();schedule()});
  }
  slots=Array.from({length:panelCount},(_,i)=>panel(i-depth));describe();
  $$('#properties .property').forEach((card,i)=>{
