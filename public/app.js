@@ -89,6 +89,7 @@ function showcase(list, start) {
  const illustrative=moduleView && category!=='all' && !list.length && !$('#search')?.value.trim();
  if(illustrative){
    const images=[...new Set($$('.hero-images img').map(img=>img.getAttribute('src')).filter(Boolean))];
+   if(images.length<2)images.push(...["/assets/hero-banner-01.webp","/assets/hero-banner-02.webp","/assets/hero-banner-03.webp","/assets/hero-banner-04.webp","/assets/hero-banner-05.webp","/assets/hero-banner-06.webp"]);
    if(images.length)list=[{id:'',title:'Sản phẩm đang được cập nhật',image:images[0],images}];
  }
  stage.hidden = !moduleView || category === 'all' || !list.length;
