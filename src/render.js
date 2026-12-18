@@ -74,6 +74,7 @@ export function renderPage({content,config,product,utility,status=200,view=''}){
   $('main > :not(#collection),script[src*="challenges.cloudflare.com"]').remove();
  }
  if(view)$('link[rel="preload"][as="image"]').remove();
+ $('head').append('<script defer src="/content-controls.js"></script>');
  // Keep all server strings as text, not Sheet-provided HTML.
  return '<!doctype html>'+$.html().replace(/^<!DOCTYPE html>/i,'');
 }
