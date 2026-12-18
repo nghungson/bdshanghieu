@@ -46,20 +46,7 @@ function updateGallery(){const im=$('#viewer-image');im.style.opacity='0';im.onl
 function step(n,manual=true){galleryIndex=(galleryIndex+n+current.images.length)%current.images.length;updateGallery();if(manual)scheduleGallery()}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#gallery-pause').onclick=()=>{galleryPaused=!galleryPaused;updateGallery();scheduleGallery()};$('#lightbox .close').onclick=()=>$('#lightbox').close();$('#lightbox').addEventListener('close',()=>{clearInterval(galleryTimer);document.body.classList.remove('modal-open')});document.addEventListener('keydown',e=>{if($('#lightbox').open){if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)}});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('img,.hero-images,.card-photo,.compact-cover,.viewer-stage'))e.preventDefault()});document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
-(function protectPublishedContent() {
-  const style = document.createElement('style');
-  style.textContent = 'body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}img,picture,a{-webkit-user-drag:none}body :is(input,textarea,select,[contenteditable]:not([contenteditable=false])),body [contenteditable]:not([contenteditable=false]) *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}';
-  document.head.appendChild(style);
-  function protect(event) {
-    const target = event.target;
-    if (target instanceof Element && (target.isContentEditable || target.closest('input,textarea,select'))) return;
-    if (event.type === 'keydown' && (!(event.ctrlKey || event.metaKey) || !['c','x','s','a','insert'].includes(event.key.toLowerCase()))) return;
-    event.preventDefault();
-  }
-  for (const type of ['contextmenu','dragstart','selectstart','copy','cut','keydown']) {
-    document.addEventListener(type, protect, true);
-  }
-})();
+
 function applySettings(s){settings=s;$$('[data-cms]').forEach(el=>{if(Object.hasOwn(s,el.dataset.cms))el.textContent=s[el.dataset.cms]});$$('[data-cms-image]').forEach(el=>{if(s[el.dataset.cmsImage])el.src=safeURL(s[el.dataset.cmsImage])});if(!isProduct&&s.seo_title)document.title=s.seo_title;for(const [key,selector] of Object.entries({seo_description:'meta[name="description"]',og_title:'meta[property="og:title"]',og_description:'meta[property="og:description"]',og_image:'meta[property="og:image"]'})){if(s[key]&&$(selector))$(selector).content=key==='og_image'?safeURL(s[key]):s[key]}}
 startHero();if(isProduct)product();else render();
 // Server endpoint: the browser never receives a Google Apps Script URL or secret.
@@ -298,3 +285,19 @@ function followCatalog(){
  window.addEventListener('pageshow',refresh);
 }
 if(!isProduct && $('#properties'))followCatalog();
+
+(function protectPublishedContent() {
+  if (!document.head || !document.createElement) return;
+  const style = document.createElement('style');
+  style.textContent = 'body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}img,picture,a{-webkit-user-drag:none}body :is(input,textarea,select,[contenteditable]:not([contenteditable=false])),body [contenteditable]:not([contenteditable=false]) *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}';
+  document.head.appendChild(style);
+  function protect(event) {
+    const target = event.target;
+    if (target?.closest && (target.isContentEditable || target.closest('input,textarea,select'))) return;
+    if (event.type === 'keydown' && (!(event.ctrlKey || event.metaKey) || !['c','x','s','a','insert'].includes(event.key.toLowerCase()))) return;
+    event.preventDefault();
+  }
+  for (const type of ['contextmenu','dragstart','selectstart','copy','cut','keydown']) {
+    document.addEventListener(type, protect, true);
+  }
+})();
