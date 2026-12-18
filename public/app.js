@@ -83,11 +83,11 @@ function showcase(list, start) {
  }
  stage.removeAttribute('aria-busy');
  delete stage.dataset.active;
+ stage.dispose?.();stage.onkeydown=null;
  stage.replaceChildren();
  stage.hidden = !moduleView || category === 'all' || !list.length;
  if (stage.hidden) return;
- let index = start;
- let frame=0;
+
  const photos=list.length===1 ? [...new Set([list[0].image,...(list[0].images||[])].filter(Boolean))] : [];
  const single=photos.length>1;
  const photo = (p) => esc(safeURL(p.image || p.images?.[0]));
@@ -119,83 +119,128 @@ function showcase(list, start) {
   };
   modal.showModal();
  }
- function draw() {
-  const n=single?photos.length:list.length;
-  const p=single?{...list[0],image:photos[frame]}:list[index];
-  const side = delta => {
-   return `<button class="hh-side" aria-label="${single?(delta<0?'Ảnh trước':'Ảnh tiếp theo'):(delta<0?'Tài sản trước':'Tài sản tiếp theo')}" ${n===1?'disabled':''}>${n>1?`<span>${delta<0?'←':'→'}</span>`:''}</button>`;
-  };
-  stage.dataset.active=p.id;
-  const slices=[-2,-1,0,1,2].map(offset=>{
-   const neighbor=list[(index+offset+2*n)%n];
-   const src=single ? photos[(frame+offset+2*n)%n] : neighbor.image;
-   const angle=-60*offset;
-   return `<div class="hh-slice" style="transform:rotate(${angle}deg)"><img data-angle="${angle}" style="transform:rotate(${-angle}deg)" src="${esc(safeURL(src))}" alt="" draggable="false"></div>`;
-  }).join('');
-  stage.innerHTML=`<div class="hh-fan"><div class="hh-rotor">${slices}</div>${side(-1)}<button class="hh-center" aria-label="Xem nhanh ${esc(p.title)}"><strong>${esc(p.price||'Liên hệ')}</strong></button>${side(1)}</div>
-   <div class="hh-caption" aria-live="polite"><small>${p.demo?'MINH HỌA · ':''}${esc(p.category==='Hotel/Motel'?'Khách sạn/Nhà hàng':p.category)} &nbsp; / &nbsp; ${single?'Ảnh '+(frame+1):index+1} — ${n}</small><h3 title="${esc(p.title)}">${esc(p.title)}</h3><p>${info(p)}</p>
-   <button class="hh-action">Xem nhanh →</button></div>`;
-  stage.querySelectorAll('.hh-center,.hh-action').forEach(b=>b.onclick=()=>preview(p));
-  const move=(i,focus)=>turnFan(stage,i?1:-1,()=>{
-   if(single)frame=(frame+(i?1:-1)+n)%n;
-   else index=(index+(i?1:-1)+n)%n;
-   const nextPage=Math.floor(index/pageSize());
-   if(page!==nextPage){page=nextPage;render(index)}
-   else draw();
-   if(focus)stage.querySelectorAll('.hh-side')[i].focus({preventScroll:true});
-  });
-  stage.querySelectorAll('.hh-side').forEach((b,i)=>b.onclick=()=>move(i,true));
-  const fan=stage.querySelector('.hh-fan');
-  let startX, startY;
-  fan.onpointerdown=e=>{startX=e.clientX;startY=e.clientY};
-  fan.onpointerup=e=>{
-   const dx=e.clientX-startX;
-   if(n>1 && Math.abs(dx)>42 && Math.abs(dx)>Math.abs(e.clientY-startY)*1.4){
-    fan.addEventListener('click',e=>e.stopImmediatePropagation(),{once:true,capture:true,signal:AbortSignal.timeout(280)});
-    move(dx<0?1:0,false);
-   }
-  };
-  fan.onkeydown=e=>{
-   if(n>1 && ['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?1:0,true)}
-  };
-  $$('#properties .property').forEach((card,i)=>{
-   card.classList.toggle('hh-current',i+page*pageSize()===index);
-   card.onclick=e=>{
-    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-    e.preventDefault();
-    stage.removeAttribute('aria-busy');
-    index=page*pageSize()+i;
-    draw();
-    preview(single?{...list[index],image:photos[frame]}:list[index]);
-   };
-  });
+
+ const slides=single?photos.map(image=>({...list[0],image})):list;
+ const n=slides.length, depth=n===1?0:Math.min(4,Math.floor(n/2));
+ let position=single?0:Math.min(start,n-1),timer,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const wrap=i=>(i%n+n)%n;
+ const cleanup=new AbortController();
+ const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal:cleanup.signal});
+ stage.dispose=()=>{clearTimeout(timer);cleanup.abort()};
+ stage.classList.add('hh-perspective');
+ stage.setAttribute('role','region');
+ stage.setAttribute('aria-label','Bộ sưu tập '+category);
+ stage.innerHTML=`<style>
+.category-page #hh-stage.hh-perspective:not([hidden]){display:block;margin:12px auto 26px;text-align:center;container-type:inline-size;padding:0 0 22px}
+.hh-track{position:relative;height:30cqw;overflow:hidden;isolation:isolate;touch-action:pan-y pinch-zoom;user-select:none}
+#hh-stage .hh-panel{position:absolute;top:46%;left:50%;width:44%;aspect-ratio:16/9;overflow:hidden;border-radius:5px;background:#d4c6af;transform:translate(-50%,-50%) translateX(var(--x)) perspective(70cqw) rotateY(var(--angle)) scale(var(--scale));box-shadow:0 1cqw 1.75cqw -1cqw #36210b66;transition:transform .92s cubic-bezier(.22,.72,.18,1),opacity .7s,filter .8s;filter:brightness(.84);backface-visibility:hidden}
+#hh-stage .hh-panel[data-place="0"]{filter:none;box-shadow:0 1.15cqw 2cqw -1cqw #36210b80}
+.hh-panel img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none;transition:transform 1.2s}
+.hh-panel:focus-visible{outline:3px solid #bb8835;outline-offset:-4px}
+@media(hover:hover){.hh-panel:hover img{transform:scale(1.045)}#hh-stage .hh-panel:hover{filter:none}}
+.hh-transport{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 auto 12px}
+#hh-stage .hh-transport button{display:grid;place-items:center;border:1px solid #94704475;background:transparent;color:inherit;border-radius:50%;width:39px;height:39px;font:20px Georgia}
+#hh-stage .hh-transport button:hover{background:#231f19;color:#ffe1a2}
+#hh-stage .hh-transport .hh-play{font:13px Arial}
+.hh-counter{font:500 12px Arial;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.hh-counter i{display:inline-block;width:48px;height:1px;background:#b99a65;vertical-align:middle;margin:0 10px}
+.category-page #hh-stage.hh-perspective .hh-caption{margin:auto;text-align:center;max-width:850px}
+.hh-perspective .hh-caption h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;align-content:center}
+.hh-perspective .hh-caption p{margin:4px 0 12px}
+@media(max-width:760px){.hh-track{height:48cqw}#hh-stage .hh-panel{width:69%;aspect-ratio:16/10}.hh-transport{gap:10px}.hh-transport button{touch-action:manipulation}.hh-perspective .hh-caption p{min-height:3.3em}}
+@media(prefers-reduced-motion:reduce){#hh-stage .hh-panel,.hh-panel img{transition:none}}
+ </style><div class="hh-track"></div>
+ ${n>1?'<div class="hh-transport"><button aria-label="Trước">←</button><span class="hh-counter"></span><button aria-label="Tiếp theo">→</button><button class="hh-play"></button></div>':''}
+ <div class="hh-caption"><small></small><h3></h3><p></p><button class="hh-action">Xem nhanh →</button></div>`;
+ const track=stage.querySelector('.hh-track'),caption=stage.querySelector('.hh-caption');
+ const panelCount=depth*2+1;
+ let slots=[];
+ function place(b,k){
+   const d=Math.abs(k),sign=Math.sign(k);
+   const x=[0,59,80,101,123,155][d],scale=[1,.59,.66,.75,.86,.95][d];
+   b.style.setProperty('--x',sign*x+'%');
+   b.style.setProperty('--scale',scale);
+   b.style.setProperty('--angle',sign*(d===1?43:49)+'deg');
+   b.style.zIndex=d?d:10;
+   b.dataset.place=k;
+   b.tabIndex=d?-1:0;
  }
- draw();
-}
-
-// Keep the three visible sectors and one incoming sector on a common pivot.
-function turnFan(stage, direction, finish) {
- const fan=stage.querySelector('.hh-fan');
- if(stage.hasAttribute("aria-busy"))return;
- if(!direction || !fan || !fan.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
- stage.setAttribute('aria-busy','true');
- const rotor=fan.querySelector('.hh-rotor');
- const ease='cubic-bezier(.22,.7,.18,1)';
- const spin=rotor.animate([{transform:'rotate(0deg)'},{transform:'rotate('+direction*60+'deg)'}],{duration:680,easing:ease,fill:'forwards'});
- rotor.querySelectorAll('img').forEach(img=>{
-  img.animate([{transform:'rotate('+(-Number(img.dataset.angle))+'deg)'},{transform:'rotate('+(-Number(img.dataset.angle)-direction*60)+'deg)'}],{duration:680,easing:ease,fill:'forwards'});
+ function panel(k){
+   const b=document.createElement('button'),p=slides[wrap(position+k)];
+   b.className='hh-panel';
+   b.setAttribute('aria-label','Xem '+p.title);
+   b.innerHTML=`<img draggable="false" decoding="async" src="${photo(p)}" alt="">`;
+   b.onclick=()=>preview(p);
+   place(b,k);track.append(b);return b;
+ }
+ function schedule(){
+   clearTimeout(timer);
+   if(n<2||paused||document.hidden||cleanup.signal.aborted)return;
+   timer=setTimeout(()=>{
+     if(!document.querySelector('dialog[open]')&&!(matchMedia('(hover:hover)').matches&&track.matches(':hover'))&&!track.contains(document.activeElement)&&!drag)stepBy(1);
+     else schedule();
+   },3600);
+ }
+ function describe(){
+   const p=slides[position];
+   stage.dataset.active=p.id;
+   caption.querySelector('small').textContent=(p.demo?'MINH HỌA · ':'')+[p.postedMonth,p.price].filter(Boolean).join('  ·  ');
+   const title=caption.querySelector('h3');
+   title.textContent=title.title=p.title;
+   caption.querySelector('p').innerHTML=info(p);
+   caption.querySelector('button').onclick=()=>preview(p);
+   if(n>1)stage.querySelector('.hh-counter').innerHTML=(single?'Ảnh ':'')+String(position+1).padStart(2,'0')+'<i></i>'+String(n).padStart(2,'0');
+   $$('#properties .property').forEach((card,i)=>card.classList.toggle('hh-current',list[page*pageSize()+i]?.id===p.id));
+   schedule();
+ }
+ function stepBy(dir){
+   if(n<2)return;
+   const outgoing=dir>0?slots.shift():slots.pop();
+   outgoing.style.pointerEvents='none';
+   outgoing.setAttribute('aria-hidden','true');
+   outgoing.style.opacity=0;
+   place(outgoing,-dir*(depth+1));
+   setTimeout(()=>outgoing.remove(),950);
+   const fresh=panel(dir*(depth+1));
+   fresh.style.opacity=0;
+   if(dir>0)slots.push(fresh);else slots.unshift(fresh);
+   fresh.getBoundingClientRect();
+   fresh.style.opacity=1;
+   position=wrap(position+dir);
+   slots.forEach((b,i)=>place(b,i-depth));
+   describe();
+ }
+ let drag=null;
+ if(n>1){
+   const [prev,next,play]=stage.querySelectorAll('.hh-transport button');
+   prev.onclick=()=>stepBy(-1);next.onclick=()=>stepBy(1);
+   const label=()=>{play.textContent=paused?'▶':'Ⅱ';play.setAttribute('aria-label',paused?'Phát tự động':'Tạm dừng')};
+   play.onclick=()=>{paused=!paused;label();schedule()};label();
+   track.onpointerdown=e=>{drag=[e.clientX,e.clientY];e.target.setPointerCapture?.(e.pointerId)};
+   track.onlostpointercapture=track.onpointercancel=()=>{drag=null};
+   track.onpointerup=e=>{
+     if(!drag)return;
+     const [x,y]=drag;drag=null;
+     if(Math.abs(e.clientX-x)>35&&Math.abs(e.clientX-x)>Math.abs(e.clientY-y)){
+       track.addEventListener('click',ev=>ev.stopImmediatePropagation(),{capture:true,once:true,signal:AbortSignal.timeout(300)});
+       stepBy(e.clientX<x?1:-1);
+     }
+     
+   };
+   stage.onkeydown=e=>{
+     if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+     e.preventDefault();stepBy(e.key==='ArrowLeft'?-1:1);slots[depth].focus({preventScroll:true});
+   };
+   listen(document,'visibilitychange',schedule);
+ }
+ slots=Array.from({length:panelCount},(_,i)=>panel(i-depth));describe();
+ $$('#properties .property').forEach((card,i)=>{
+   card.onclick=e=>{
+     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+     e.preventDefault();preview(list[page*pageSize()+i]);
+   };
  });
- stage.querySelectorAll('.hh-caption,.hh-center strong').forEach(el=>el.animate(
-  [{opacity:1},{opacity:0,translate:'0 9px'}],{duration:230,fill:'forwards'}));
- spin.finished.catch(()=>{}).then(()=>{
-  if(!fan.isConnected)return;
-  stage.removeAttribute('aria-busy');
-  finish();
-  stage.querySelectorAll('.hh-caption,.hh-center strong').forEach(el=>el.animate(
-   [{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:325,easing:ease}));
- });
 }
-
 function followCatalog(){
  const status=document.createElement('small');
  status.className='hh-sync';
