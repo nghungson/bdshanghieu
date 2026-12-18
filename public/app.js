@@ -107,7 +107,7 @@ function showcase(list, start) {
   document.body.append(modal);
   modal.querySelector('.hh-close').onclick = ()=>modal.close();
   modal.onclick = e=>{if(e.target===modal)modal.close()};
-  modal.onclose = ()=>modal.remove();
+  modal.onclose = ()=>{modal.remove();schedule()};
   const thumbs = modal.querySelectorAll('.hh-thumbs button');
   thumbs.forEach((b,i)=>b.onclick=()=>{
    modal.querySelector('.hh-main').src=safeURL(photos[i]);
@@ -121,7 +121,7 @@ function showcase(list, start) {
  }
 
  const slides=single?photos.map(image=>({...list[0],image})):list;
- const n=slides.length, depth=n===1?0:Math.min(4,Math.floor(n/2));
+ const n=slides.length, depth=n===1?0:Math.max(1,Math.min(4,Math.floor((n-1)/2)));
  let position=single?0:Math.min(start,n-1),timer,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const wrap=i=>(i%n+n)%n;
  const cleanup=new AbortController();
@@ -157,10 +157,10 @@ function showcase(list, start) {
  let slots=[];
  function place(b,k){
    const d=Math.abs(k),sign=Math.sign(k);
-   const x=[0,59,80,101,123,155][d],scale=[1,.59,.66,.75,.86,.95][d];
+   const x=(depth===1?[0,78,130]:depth===2?[0,65,98,136]:[0,59,77,95,115,149])[d],scale=[1,.59,.66,.75,.86,.95][d];
    b.style.setProperty('--x',sign*x+'%');
    b.style.setProperty('--scale',scale);
-   b.style.setProperty('--angle',sign*(d===1?43:49)+'deg');
+   b.style.setProperty('--angle',-sign*(d===1?43:49)+'deg');
    b.style.zIndex=d?d:10;
    b.dataset.place=k;
    b.tabIndex=d?-1:0;
@@ -177,7 +177,7 @@ function showcase(list, start) {
    clearTimeout(timer);
    if(n<2||paused||document.hidden||cleanup.signal.aborted)return;
    timer=setTimeout(()=>{
-     if(!document.querySelector('dialog[open]')&&!(matchMedia('(hover:hover)').matches&&track.matches(':hover'))&&!track.contains(document.activeElement)&&!drag)stepBy(1);
+     if(!document.querySelector('dialog[open]')&&!(matchMedia('(hover:hover)').matches&&track.querySelector('button:hover'))&&!track.querySelector(':focus-visible')&&!drag)stepBy(1);
      else schedule();
    },3600);
  }
