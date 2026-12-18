@@ -70,6 +70,7 @@ export function renderPage({content,config,product,utility,status=200,view=''}){
   $('header nav a[href="/?page=contact"]').attr('aria-current','page');
  }else if(view==='category'){
   $('body').addClass('category-page');
+  $('script[src="/app.js"]').attr('src','/app.js?v=gallery-auto-02');
   $('main > :not(#collection),script[src*="challenges.cloudflare.com"]').remove();
  }
  if(view)$('link[rel="preload"][as="image"]').remove();
