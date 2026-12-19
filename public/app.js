@@ -140,27 +140,31 @@ function showcase(list, start) {
  stage.setAttribute('role','region');
  stage.setAttribute('aria-label','Bộ sưu tập '+category);
  stage.innerHTML=`<style>
-.category-page #hh-stage.hh-perspective:not([hidden]){display:block;margin:12px auto 26px;text-align:center;container-type:inline-size;padding:0 0 22px}
+.category-page #hh-stage.hh-perspective:not([hidden]){display:block;margin:8px auto 18px;text-align:center;container-type:inline-size;padding:0}
 .hh-track{position:relative;height:30cqw;overflow:hidden;isolation:isolate;touch-action:pan-y pinch-zoom;user-select:none}
 #hh-stage .hh-panel{position:absolute;top:46%;left:50%;width:44%;aspect-ratio:16/9;overflow:hidden;border-radius:5px;background:#d4c6af;transform:translate(-50%,-50%) translateX(var(--x)) perspective(70cqw) rotateY(var(--angle)) scale(var(--scale));box-shadow:0 1cqw 1.75cqw -1cqw #36210b66;transition:transform .92s cubic-bezier(.22,.72,.18,1),opacity .7s,filter .8s;filter:brightness(.84);backface-visibility:hidden}
 #hh-stage .hh-panel[data-place="0"]{filter:none;box-shadow:0 1.15cqw 2cqw -1cqw #36210b80}
 .hh-panel img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none;transition:transform 1.2s}
 .hh-panel:focus-visible{outline:3px solid #bb8835;outline-offset:-4px}
 @media(hover:hover){.hh-panel:hover img{transform:scale(1.045)}#hh-stage .hh-panel:hover{filter:none}}
-.hh-transport{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 auto 12px}
-#hh-stage .hh-transport button{display:grid;place-items:center;border:1px solid #94704475;background:transparent;color:inherit;border-radius:50%;width:39px;height:39px;font:20px Georgia}
-#hh-stage .hh-transport button:hover{background:#231f19;color:#ffe1a2}
-#hh-stage .hh-transport .hh-play{font:13px Arial}
-.hh-counter{font:500 12px Arial;letter-spacing:.12em;font-variant-numeric:tabular-nums}
-.hh-counter i{display:inline-block;width:48px;height:1px;background:#b99a65;vertical-align:middle;margin:0 10px}
+
+#hh-stage .hh-deck{position:relative}
+#hh-stage .hh-deck .hh-transport{position:absolute;z-index:8;bottom:9px;left:50%;transform:translate(-50%,6px);display:flex;align-items:center;gap:5px;background:#141310e8;color:#f6dfa4;border:1px solid #e6c58066;border-radius:36px;padding:3px 7px;box-shadow:0 4px 14px #0003;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
+#hh-stage .hh-deck .hh-transport button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:none;background:transparent;color:inherit;border-radius:50%;cursor:pointer;touch-action:manipulation}
+#hh-stage .hh-deck .hh-transport button:hover{background:#fff2}
+#hh-stage .hh-deck .hh-transport button:nth-child(2){background:#efd395;color:#191713}
+#hh-stage .hh-deck .hh-transport svg{width:18px;height:18px;fill:currentColor;pointer-events:none}
+#hh-stage .hh-deck:is([data-show],:has(:focus-visible)) .hh-transport{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+@media(hover:hover){#hh-stage .hh-deck:hover .hh-transport{opacity:1;pointer-events:auto;transform:translate(-50%,0)}}
 .category-page #hh-stage.hh-perspective .hh-caption{margin:auto;text-align:center;max-width:850px}
-.hh-perspective .hh-caption h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;align-content:center}
-.hh-perspective .hh-caption p{margin:4px 0 12px}
-@media(max-width:760px){.hh-track{height:48cqw}#hh-stage .hh-panel{width:69%;aspect-ratio:16/10}.hh-transport{gap:10px}.hh-transport button{touch-action:manipulation}.hh-perspective .hh-caption p{min-height:3.3em}}
+.hh-perspective .hh-caption p{margin:0;font-size:14px}
+#hh-stage .hh-caption{display:flex;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap}
+#hh-stage .hh-caption :empty{display:none}
+@media(max-width:760px){.hh-track{height:48cqw}#hh-stage .hh-panel{width:69%;aspect-ratio:16/10}.hh-transport{gap:10px}.hh-transport button{touch-action:manipulation}}
 @media(prefers-reduced-motion:reduce){#hh-stage .hh-panel,.hh-panel img{transition:none}}
- </style><div class="hh-track"></div>
- ${n>1?'<div class="hh-transport"><button aria-label="Trước">←</button><span class="hh-counter"></span><button aria-label="Tiếp theo">→</button><button class="hh-play"></button></div>':''}
- <div class="hh-caption"><small></small><h3></h3><p></p><button class="hh-action">Xem nhanh →</button></div>`;
+ </style><div class="hh-deck"><div class="hh-track"></div>
+ ${n>1?'<div class="hh-transport"><button aria-label="Trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zM20 4 8 12l12 8z"/></svg></button><button class="hh-play"></button><button aria-label="Tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4h3v16h-3zM4 4l12 8-12 8z"/></svg></button></div>':''}
+ </div><div class="hh-caption"><small></small><p></p><button class="hh-action">Xem nhanh →</button></div>`;
  const track=stage.querySelector('.hh-track'),caption=stage.querySelector('.hh-caption');
  const panelCount=depth*2+1;
  let slots=[];
@@ -193,13 +197,10 @@ function showcase(list, start) {
  function describe(){
    const p=slides[position];
    stage.dataset.active=p.id;
-   caption.querySelector('small').textContent=illustrative?'ẢNH MINH HỌA':(p.demo?'MINH HỌA · ':'')+[p.postedMonth,p.price].filter(Boolean).join('  ·  ');
-   const title=caption.querySelector('h3');
-   title.textContent=title.title=p.title;
+   caption.querySelector('small').textContent=illustrative||p.demo?'ẢNH MINH HỌA':'';
    caption.querySelector('p').innerHTML=info(p);
    if(illustrative)caption.querySelector('button').textContent='Liên hệ tư vấn →';
    caption.querySelector('button').onclick=()=>preview(p);
-   if(n>1)stage.querySelector('.hh-counter').innerHTML=(single?'Ảnh ':'')+String(position+1).padStart(2,'0')+'<i></i>'+String(n).padStart(2,'0');
    $$('#properties .property').forEach((card,i)=>card.classList.toggle('hh-current',list[page*pageSize()+i]?.id===p.id));
    schedule();
  }
@@ -222,9 +223,17 @@ function showcase(list, start) {
  }
  let drag=null;
  if(n>1){
-   const [prev,next,play]=stage.querySelectorAll('.hh-transport button');
+   const deck=track.parentElement;
+   let hide;
+   deck.addEventListener('click',e=>{
+     if(e.pointerType!=='touch'&&!matchMedia('(hover:none)').matches)return;
+     if(!deck.hasAttribute('data-show')&&track.contains(e.target)){e.preventDefault();e.stopPropagation()}
+     deck.setAttribute('data-show','');
+     clearTimeout(hide);hide=setTimeout(()=>deck.removeAttribute('data-show'),3500);
+   },true);
+   const [prev,play,next]=stage.querySelectorAll('.hh-transport button');
    prev.onclick=()=>stepBy(-1);next.onclick=()=>stepBy(1);
-   const label=()=>{play.textContent=paused?'▶':'Ⅱ';play.setAttribute('aria-label',paused?'Phát tự động':'Tạm dừng')};
+   const label=()=>{play.innerHTML=paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>';play.setAttribute('aria-label',paused?'Phát tự động':'Tạm dừng')};
    play.onclick=()=>{paused=!paused;label();schedule()};label();
    track.onpointerdown=e=>{drag=[e.clientX,e.clientY];e.target.setPointerCapture?.(e.pointerId)};
    track.onlostpointercapture=track.onpointercancel=()=>{drag=null};
