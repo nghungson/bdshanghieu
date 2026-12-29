@@ -317,3 +317,34 @@ body header nav a{white-space:nowrap}
  body header nav.open{display:flex}
 }
 @media(max-width:720px){#contact h2{max-width:100%}.hh-copy h3{font-size:17px}}
+
+/* Consistent Vietnamese listing titles, including single-result layouts. */
+#properties .property .card-body h3, .product-page .product-heading h1 {
+  font-family: 'Be Vietnam Pro', "Segoe UI", Arial, sans-serif;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: normal;
+  word-spacing: normal;
+  overflow-wrap: anywhere;
+}
+#properties .property .card-body h3 {
+  font-size: clamp(16px, 1.25vw, 18px);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  height: 3em;
+  min-height: 3em;
+  max-height: 3em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-wrap: wrap;
+  white-space: normal;
+}
+#properties .property .card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+#properties .property .card-bottom { margin-top: auto; }
+
