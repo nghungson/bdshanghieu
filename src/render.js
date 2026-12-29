@@ -7,7 +7,7 @@ import {leadsReady} from './config.js';
 import {socialLinksHTML} from './social-links.js';
 const home=readFileSync(new URL('../templates/index.html',import.meta.url),'utf8');
 const detail=readFileSync(new URL('../templates/product.html',import.meta.url),'utf8');
-export function cardHTML(p){return `<a class="property" href="${esc(propertyPath(p))}" aria-label="Xem ${esc(p.title)}"><div class="card-photo"><img src="${esc(imageURL(p.image))}" alt="${esc(p.title)}" loading="lazy" draggable="false">${p.demo?'<span class="badge">HỒ SƠ MINH HỌA</span>':p.postedMonth?'<span class="badge" style="text-transform:none;font-size:12px;letter-spacing:.04em">'+esc(p.postedMonth)+'</span>':''}<span class="card-open">→</span></div><div class="card-body"><div class="card-meta"><span>${esc(p.category==='Hotel/Motel'?'Khách sạn/Nhà hàng':p.category)}</span><span>${esc(p.id)}</span></div><h3>${esc(p.title)}</h3><p class="address">${esc(p.street)} · ${esc(p.city)}</p><div class="card-bottom"><span>${esc(p.area)} m² · MT ${esc(p.frontage)} m</span><strong>${esc(p.price)}</strong></div></div></a>`;}
+export function cardHTML(p){return `<a class="property" href="${esc(propertyPath(p))}" aria-label="Xem ${esc(p.title)}"><div class="card-photo"><img src="${esc(imageURL(p.image))}" alt="${esc(p.title)}" loading="lazy" draggable="false">${p.demo?'<span class="badge">HỒ SƠ MINH HỌA</span>':p.postedMonth?'<span class="badge" style="text-transform:none;font-size:12px;letter-spacing:.04em">'+esc(p.postedMonth)+'</span>':''}<span class="card-open">→</span></div><div class="card-body"><div class="card-meta"><span>${esc(p.category==='Hotel/Motel'?'Khách sạn/Nhà hàng':p.category==='Thổ Cư/Nhà Phố'?'Tòa Nhà':p.category)}</span><span>${esc(p.id)}</span></div><h3>${esc(p.title)}</h3><p class="address">${esc(p.street)} · ${esc(p.city)}</p><div class="card-bottom"><span>${esc(p.area)} m² · MT ${esc(p.frontage)} m</span><strong>${esc(p.price)}</strong></div></div></a>`;}
 function absoluteImage(value,origin){return new URL(imageURL(value),origin).href;}
 export function renderPage({content,config,product,utility,status=200,view=''}){
  const $=load(product||utility?detail:home);const s=content.settings;
@@ -22,6 +22,7 @@ export function renderPage({content,config,product,utility,status=200,view=''}){
  $('.footer-bottom a[href="/admin.html"]').attr('href','/chinh-sach-bao-mat').text('Quyền riêng tư');
  $('.footer-top > a[href^="tel:"]').replaceWith(socialLinksHTML(s));
  $('header a[aria-label="BĐS Hàng Hiệu trang chủ"]').attr('href','/');
+ $('[data-cms="header_text_01"],[data-cms="intro_text_07"],[data-filter="Thổ Cư/Nhà Phố"]').text('Tòa Nhà');
  $('a[data-cat]').each((_,el)=>$(el).attr('href','/?category='+encodeURIComponent($(el).attr('data-cat'))+'#collection'));
  if(product){$('#product-main').html(productHTML(product,content.properties,s));}
  else if(utility){$('#product-main').html(utility.html);}
